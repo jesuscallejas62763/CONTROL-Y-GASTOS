@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de gastos personales · Contaduría Pública UPC</title>
+<style>
+:root{--bg:#faf8fb;--card:#fff;--ink:#231a29;--mut:#6f6577;--line:#e6dcea;--pri:#3d2442;--acc:#f4a261;--teal:#12a89d;--red:#d04a5c;--soft:#f3e9f4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1220;--card:#27192e;--ink:#f1e9f4;--mut:#b5a6bd;--line:#43304b;--pri:#c9a7d4;--soft:#33223b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1220;--card:#27192e;--ink:#f1e9f4;--mut:#b5a6bd;--line:#43304b;--pri:#c9a7d4;--soft:#33223b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.kick{font:12px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+h1{margin:2px 0 0;font-size:clamp(22px,5vw,32px);line-height:1.15;color:var(--pri)}
+h2{margin:0 0 12px;font-size:18px;color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--pri);color:var(--bg);font-weight:600}
+button.ghost{background:transparent;color:var(--mut);padding:4px 8px;font-weight:400}
+.tabs{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto}
+.tabs button{background:var(--card);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.tabs button.on{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--mut)}.kpi b{display:block;font-size:24px}
+.kpi.i{border-left-color:var(--teal)}.kpi.s{border-left-color:var(--pri)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.num{text-align:right}.in{color:var(--teal)}.out{color:var(--red)}
+.bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--teal)}
+.bar i.over{background:var(--red)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--teal)}
+.pill.over{background:var(--red)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.legend span i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.empty{color:var(--mut);padding:8px 0}
+.note{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="kick">Contaduría Pública · Competencias Digitales 1</div><h1>Control de gastos personales</h1></div>
+  <div style="min-width:170px"><label for="mes">Mes de análisis</label><input type="month" id="mes"></div>
+</header>
+
+<div class="kpis">
+  <div class="kpi i"><small>Ingresos del mes</small><b id="kIn">$0</b></div>
+  <div class="kpi"><small>Gastos del mes</small><b id="kOut">$0</b></div>
+  <div class="kpi s"><small>Saldo disponible</small><b id="kBal">$0</b></div>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button class="on" data-t="t1">1 · Registro</button>
+  <button data-t="t2">2 · Resumen mensual</button>
+  <button data-t="t3">3 · Presupuesto y metas</button>
+</nav>
+
+<section id="t1">
+  <div class="card">
+    <h2>Nuevo movimiento</h2>
+    <div class="grid">
+      <div><label for="fFecha">Fecha</label><input type="date" id="fFecha"></div>
+      <div><label for="fTipo">Tipo</label><select id="fTipo"><option>Gasto</option><option>Ingreso</option></select></div>
+      <div><label for="fCat">Categoría</label><select id="fCat"></select></div>
+      <div><label for="fVal">Valor (COP)</label><input type="number" id="fVal" min="0" step="100" inputmode="numeric" placeholder="20000"></div>
+      <div><label for="fPago">Forma de pago</label><select id="fPago"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select></div>
+      <div><label for="fDesc">Descripción</label><input id="fDesc" maxlength="60" placeholder="Pasaje, fotocopias…"></div>
+    </div>
+    <p style="margin:12px 0 0"><button id="add">Agregar</button> <span class="note" id="msg"></span></p>
+  </div>
+  <div class="card">
+    <h2>Movimientos del mes</h2>
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Pago</th><th class="num">Valor</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
+  </div>
+</section>
+
+<section id="t2" hidden>
+  <div class="card">
+    <h2>Gastos por categoría</h2>
+    <div class="row"><svg id="donut" width="170" height="170" viewBox="0 0 42 42" role="img" aria-label="Gráfico circular de gastos por categoría"></svg><div class="legend" id="leyenda"></div></div>
+  </div>
+  <div class="card">
+    <h2>Ingresos por fuente</h2>
+    <div id="fuentes"></div>
+  </div>
+</section>
+
+<section id="t3" hidden>
+  <div class="card">
+    <h2>Presupuesto vs. gasto real</h2>
+    <p class="note">Define cuánto planeas gastar en cada categoría este mes. Si el gasto real lo supera, aparece la alerta.</p>
+    <div id="presu"></div>
+  </div>
+  <div class="card">
+    <h2>Meta de ahorro</h2>
+    <div class="grid" style="max-width:320px"><div><label for="meta">Meta del mes (COP)</label><input type="number" id="meta" min="0" step="1000" inputmode="numeric"></div></div>
+    <div class="bar" style="margin-top:12px"><i id="metaBar" style="width:0"></i></div>
+    <div id="metaTxt" class="note"></div>
+  </div>
+</section>
+
+<p class="note">Tus datos se guardan solo en este navegador. Es una herramienta de apoyo para organizar tus recursos; no reemplaza asesoría financiera.</p>
+</div>
+
+<script>
+const GASTOS=["Transporte","Alimentación","Materiales y fotocopias","Salidas y ocio","Arriendo","Otro"];
+const INGRESOS=["Apoyo familiar","Trabajo propio","Beca o subsidio","Otro"];
+const COLORS=["#3d2442","#8c5a9e","#f4a261","#12a89d","#c9a7d4","#d04a5c"];
+const KEY="cg_upc_v1";
+let S={mov:[],bud:{},meta:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+Math.round(n).toLocaleString("es-CO");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=new Date(),pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+$("mes").value=iso(today).slice(0,7);$("fFecha").value=iso(today);
+const mes=()=>$("mes").value;
+const delMes=()=>S.mov.filter(m=>m.f.slice(0,7)===mes()).sort((a,b)=>b.f.localeCompare(a.f));
+function cats(){$("fCat").innerHTML=($("fTipo").value==="Gasto"?GASTOS:INGRESOS).map(c=>`<option>${c}</option>`).join("")}
+$("fTipo").onchange=cats;cats();
+
+$("add").onclick=()=>{
+  const v=parseFloat($("fVal").value),f=$("fFecha").value;
+  if(!f||!(v>0)){$("msg").textContent="Revisa la fecha y el valor.";return}
+  S.mov.push({id:Date.now(),f,t:$("fTipo").value,c:$("fCat").value,v,p:$("fPago").value,d:$("fDesc").value.trim()});
+  save();$("fVal").value="";$("fDesc").value="";$("msg").textContent="Movimiento agregado.";
+  $("mes").value=f.slice(0,7);render();
+};
+$("lista").onclick=e=>{const id=e.target.dataset.del;if(!id)return;S.mov=S.mov.filter(m=>m.id!=id);save();render()};
+$("mes").onchange=render;
+document.querySelector(".tabs").onclick=e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===e.target));
+  ["t1","t2","t3"].forEach(i=>$(i).hidden=i!==t);
+};
+
+function sumBy(list,tipo){const o={};list.filter(m=>m.t===tipo).forEach(m=>o[m.c]=(o[m.c]||0)+m.v);return o}
+
+function render(){
+  const L=delMes(),g=sumBy(L,"Gasto"),i=sumBy(L,"Ingreso");
+  const tg=Object.values(g).reduce((a,b)=>a+b,0),ti=Object.values(i).reduce((a,b)=>a+b,0),saldo=ti-tg;
+  $("kIn").textContent=fmt(ti);$("kOut").textContent=fmt(tg);$("kBal").textContent=fmt(saldo);
+  $("kBal").style.color=saldo<0?"var(--red)":"";
+
+  $("lista").innerHTML=L.length?L.map(m=>`<tr><td>${m.f.slice(8)}/${m.f.slice(5,7)}</td><td class="${m.t==="Gasto"?"out":"in"}">${m.t}</td><td>${esc(m.c)}</td><td>${esc(m.d)||"—"}</td><td>${m.p}</td><td class="num">${fmt(m.v)}</td><td><button class="ghost" data-del="${m.id}" aria-label="Eliminar">✕</button></td></tr>`).join(""):`<tr><td colspan="7" class="empty">Aún no hay movimientos en este mes.</td></tr>`;
+
+  // donut
+  const ent=Object.entries(g).sort((a,b)=>b[1]-a[1]);let off=0,svg='<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--soft)" stroke-width="6"/>';
+  ent.forEach(([k,v],n)=>{const p=v/tg*100;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${COLORS[n%6]}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-off}"/>`;off+=p});
+  $("donut").innerHTML=svg;
+  $("leyenda").innerHTML=ent.length?ent.map(([k,v],n)=>`<span><i style="background:${COLORS[n%6]}"></i>${esc(k)} · ${(v/tg*100).toFixed(1).replace(".",",")} % (${fmt(v)})</span>`).join(""):'<span class="empty">Sin gastos registrados.</span>';
+  $("fuentes").innerHTML=Object.keys(i).length?Object.entries(i).map(([k,v])=>`<div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b class="in">${fmt(v)}</b></div>`).join(""):'<div class="empty">Sin ingresos registrados.</div>';
+
+  // presupuesto
+  const B=S.bud[mes()]||{};
+  $("presu").innerHTML=GASTOS.map(c=>{
+    const b=B[c]||0,r=g[c]||0,over=b>0&&r>b,pct=b>0?Math.min(100,r/b*100):(r>0?100:0);
+    return `<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${c}</b>${b>0?`<span class="pill ${over?"over":""}">${over?"Excedido":"En rango"}</span>`:""}</div>
+    <div class="bar"><i class="${over?"over":""}" style="width:${pct}%"></i></div>
+    <div class="row"><span class="note">Real: ${fmt(r)}</span><label style="margin:0 0 0 auto" for="b_${c}">Presupuesto</label><input style="width:130px" type="number" min="0" step="1000" inputmode="numeric" id="b_${c}" data-b="${c}" value="${b||""}"></div></div>`}).join("");
+  const m=(S.meta[mes()]||0);$("meta").value=m||"";
+  const av=m>0?Math.max(0,Math.min(100,saldo/m*100)):0;
+  $("metaBar").style.width=av+"%";
+  $("metaTxt").textContent=m>0?`Avance: ${av.toFixed(1).replace(".",",")} % (saldo ${fmt(saldo)} de ${fmt(m)})`:"Define una meta para ver tu avance.";
+}
+$("presu").onchange=e=>{const c=e.target.dataset.b;if(!c)return;(S.bud[mes()]=S.bud[mes()]||{})[c]=parseFloat(e.target.value)||0;save();render()};
+$("meta").onchange=e=>{S.meta[mes()]=parseFloat(e.target.value)||0;save();render()};
+render();
+</script>
+</body>
+</html>
